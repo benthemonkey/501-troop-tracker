@@ -4941,12 +4941,9 @@ if (isset($_GET['action']) && $_GET['action'] == "login" && !loggedIn()) {
                                 $statement->execute();
                             }
 
-                            // Set log in cookie, if set to keep logged in
-                            if (isset($_POST['keepLog']) && $_POST['keepLog'] == 1) {
-                                // Set cookies
-                                setcookie("TroopTrackerUsername", $db->forum_id, time() + (10 * 365 * 24 * 60 * 60));
-                                setcookie("TroopTrackerPassword", $_POST['password'], time() + (10 * 365 * 24 * 60 * 60));
-                            }
+                            // "Keep me logged in" is disabled until the move to the new tracker:
+                            // it stored the forum password in a plain-text cookie. The checkbox
+                            // stays on the form but is ignored.
 
                             // Cookie set
                             if (isset($_COOKIE["TroopTrackerLastEvent"])) {

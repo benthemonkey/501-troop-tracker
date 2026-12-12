@@ -6782,71 +6782,15 @@ function get_numerics($str)
     return $matches[0][0];
 }
 
-// If trooper is not logged in and not set to login from login page
-if(!loggedIn() && !isset($_POST['loginWithTK']))
+// "Keep me logged in" is disabled until the move to the new tracker: its cookies held the
+// forum password in plain text. Stop logging in from them and expire any left in browsers.
+if(isset($_COOKIE['TroopTrackerUsername']) || isset($_COOKIE['TroopTrackerPassword']))
 {
-	// If cookies are set
-	if(isset($_COOKIE['TroopTrackerUsername']) && isset($_COOKIE['TroopTrackerPassword']) && $_COOKIE['TroopTrackerUsername'] != "" && $_COOKIE['TroopTrackerPassword'] != "")
+	foreach(["TroopTrackerUsername", "TroopTrackerPassword"] as $cookieName)
 	{
-		// Set up fail check
-		$failCheck = true;
-
-		// Login with forum
-		$forumLogin = loginWithForum($_COOKIE['TroopTrackerUsername'], $_COOKIE['TroopTrackerPassword']);
-
-		// Check credentials
-		if(isset($forumLogin['success']) && $forumLogin['success'] == 1)
-		{
-			// Update username if changed
-			$statement = $conn->prepare("UPDATE troopers SET forum_id = ? WHERE user_id = ?");
-			$statement->bind_param("si", $forumLogin['user']['username'], $forumLogin['user']['user_id']);
-			$statement->execute();
-		}
-
-		$statement = $conn->prepare("SELECT * FROM troopers WHERE forum_id = ?");
-		$statement->bind_param("s", $_COOKIE['TroopTrackerUsername']);
-		$statement->execute();
-
-		if($result = $statement->get_result())
-		{
-			while ($db = mysqli_fetch_object($result))
-			{
-				// If logged in with forum details, and password does not match
-				if(isset($forumLogin['success']) && $forumLogin['success'] == 1)
-				{
-					// Update password, e-mail, and user ID
-					$password = password_hash($_COOKIE['TroopTrackerPassword'], PASSWORD_DEFAULT);
-					$statement2 = $conn->prepare("UPDATE troopers SET password = ?, email = ?, user_id = ? WHERE id = ?");
-					$statement2->bind_param("ssii", $password, $forumLogin['user']['email'], $forumLogin['user']['user_id'], $db->id);
-					$statement2->execute();
-				}
-
-				// Check if banned
-				if(isset($forumLogin['success']) && $forumLogin['user']['is_banned'] == 1) { break; }
-
-				// Check credentials and make sure trooper still has access
-				if((isset($forumLogin['success']) && $forumLogin['success'] == 1 || (password_verify($_POST['password'], $db->password) && $db->permissions == 1)) && canAccess($db->id))
-				{
-					// Set session
-					$_SESSION['id'] = $db->id;
-					$_SESSION['tkid'] = $db->tkid;
-
-					// PERFORMANCE: Initialize session cache for fast lookups
-					initializeUserSessionCache();
-
-					// Set success
-					$failCheck = false;
-				}
-			}
-		}
-
-		// Something wrong happened, delete cookie
-		if($failCheck)
-		{
-			// Destroy cookies
-			setcookie("TroopTrackerUsername", "", time() - 3600);
-			setcookie("TroopTrackerPassword", "", time() - 3600);
-		}
+		// Default path matches how the old login set them; "/" covers a request from another folder
+		setcookie($cookieName, "", time() - 3600);
+		setcookie($cookieName, "", time() - 3600, "/");
 	}
 }
 
