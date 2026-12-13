@@ -1,3 +1,14 @@
+# No directory listings (images/uploads holds member photos).
+Options -Indexes
+
+# Internal folders and files are not for the web: logs/ holds request URLs and SQL,
+# vendor/ includes dev tools, the rest is source, config and templates.
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteRule ^(App|logs|other|templates|tests|vendor)(/|$) - [F,L]
+    RewriteRule ^(composer\.(json|lock)|phpunit\.xml|phpdoc\.dist\.xml|.*\.old)$ - [F,L]
+</IfModule>
+
 <IfModule mod_rewrite.c>
     # Enable the rewrite engine
     RewriteEngine On
